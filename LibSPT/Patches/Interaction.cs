@@ -18,17 +18,24 @@ public class GameWorldFindInteractablePrefixPatch : ModulePatch
     [PatchPrefix]
     public static bool Prefix(Ray ray, out RaycastHit hit, ref GameObject __result)
     {
-        var maxDistance = Mathf.Max(
-            EFTHardSettings.Instance.LOOT_RAYCAST_DISTANCE,
-            EFTHardSettings.Instance.PLAYER_RAYCAST_DISTANCE + EFTHardSettings.Instance.BEHIND_CAST
-        );
-        var gameObject =
-            PhysicsExtensions.SphereCast(ray, Plugin.InteractionRayRadius.Value, out hit, maxDistance, GameWorld.InteractiveLootMaskWPlayer)
-                ? hit.collider.gameObject
-                : null;
-        __result = gameObject != null && !Physics.Linecast(ray.origin, hit.point, GameWorld.LootMaskObstruction) ? gameObject : null;
+        hit = default;
+        var view = Comfort.Common.Singleton<ThirdPersonView>.Instance;
+        if (view != null && view.IsViewThirdPerson)
+        {
+            var maxDistance = Mathf.Max(
+                EFTHardSettings.Instance.LOOT_RAYCAST_DISTANCE,
+                EFTHardSettings.Instance.PLAYER_RAYCAST_DISTANCE + EFTHardSettings.Instance.BEHIND_CAST
+            );
+            var gameObject =
+                PhysicsExtensions.SphereCast(ray, Plugin.InteractionRayRadius.Value, out hit, maxDistance, GameWorld.InteractiveLootMaskWPlayer)
+                    ? hit.collider.gameObject
+                    : null;
+            __result = gameObject != null && !Physics.Linecast(ray.origin, hit.point, GameWorld.LootMaskObstruction) ? gameObject : null;
 
-        return false;
+            return false;
+        }
+
+        return true;
     }
 }
 

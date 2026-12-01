@@ -160,6 +160,9 @@ public class ThirdPersonView : MonoBehaviour
 
     // State
     private bool _thirdPersonEnabled;
+    public bool IsThirdPersonEnabled => _thirdPersonEnabled;
+    public bool IsViewThirdPerson => localPlayer != null && localPlayer.PlayerBody != null && localPlayer.PlayerBody.PointOfView.Value == EPointOfView.ThirdPerson;
+
     private CameraPositionEnum _cameraPosition;
     private int _cameraStance;
     private Vector3 _currentOffset;
@@ -653,6 +656,24 @@ public class ThirdPersonView : MonoBehaviour
 
         if (localPlayer.CameraPosition == null || !localPlayer.HealthController.IsAlive)
             return;
+        
+        // Fast path when 3rd-person mode is toggled OFF: ensure we're in 1st person, restore holstered slot
+        // visibility once if needed, and skip all 3rd-person camera, pivot, deadzone, and renderer loops.
+        if (!_thirdPersonEnabled && localPlayer.MovementContext.StationaryWeapon == null)
+        {
+            if (localPlayer.PointOfView == EPointOfView.ThirdPerson)
+            {
+                UpdatePointOfView(EPointOfView.FirstPerson);
+                SyncHolsteredEquipmentVisibility();
+                localPlayer.TrunkRotationLimit = EFTHardSettings.Instance.HANDS_TO_BODY_MAX_ANGLE;
+                _orbitHeld = false;
+                _rig.ClearOrbit();
+            }
+
+            _rigCapturing = false;
+            CloseConvergenceHold();
+            return;
+        }
 
         // Before the 1st person early returns: it is the same body in either view. Walk tracking first, the torso
         // deadzone hands over to the moving one from what it finds.
@@ -2003,12 +2024,6 @@ public class ThirdPersonView : MonoBehaviour
     ///     the Rotate patch (Update) and HandleThirdPerson (LateUpdate) so the two cannot disagree.
     /// </summary>
     public bool IsCapturingLook => IsViewThirdPerson && !IsBodyPosedByGame;
-
-    /// <summary>
-    ///     PlayerBody's value rather than Player.PointOfView, which our PoV override fakes as 1st person during VisualPass.
-    ///     1st person ADS, the 3rd person toggle being off and stationary weapons all end up in 1st person here.
-    /// </summary>
-    private bool IsViewThirdPerson => localPlayer.PlayerBody.PointOfView.Value == EPointOfView.ThirdPerson;
 
     /// <summary>
     ///     The rotation function check covers the states that pose Cam's parent from something other than HandsRotation

@@ -44,7 +44,7 @@ public class MoveInputTranslatorTranslateAxesPatch : ModulePatch
     public static void Prefix(MoveInputTranslator __instance, ref float[] axes)
     {
         var view = Singleton<ThirdPersonView>.Instance;
-        LookInput.LocalDispatch = view != null && __instance._controller == view.localPlayer;
+        LookInput.LocalDispatch = view != null && view.IsCapturingLook && __instance._controller == view.localPlayer;
 
         if (!LookInput.LocalDispatch || axes == null || axes.Length <= (int)EAxis.LookY)
             return;

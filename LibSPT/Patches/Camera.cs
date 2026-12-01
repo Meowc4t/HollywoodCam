@@ -67,8 +67,11 @@ public class PlayerVisualPassPatch : ModulePatch
     public static void Prefix(Player __instance)
     {
         var localPlayer = Singleton<GameWorld>.Instance.MainPlayer;
-
         if (__instance != localPlayer)
+            return;
+
+        var view = Singleton<ThirdPersonView>.Instance;
+        if (view == null || !view.IsThirdPersonEnabled)
             return;
 
         LocalVisualPass.Running = true;
